@@ -13,6 +13,8 @@ from typing import Any
 
 import httpx
 import pytest
+
+pytest.importorskip("fastapi", reason="API tests need the api extra: pip install -e '.[dev,api]'")
 from PIL import Image
 
 from farebi.api import service
@@ -125,7 +127,12 @@ async def test_detect_blank_image_maps_to_no_face_copy() -> None:
         files={"file": ("blank.png", _blank_png_bytes(), "image/png")},
     )
     assert response.status_code == 400
-    assert response.json() == {"detail": _COPY_NO_FACE}
+    # Without the face extra (mediapipe), degraded mode reports the missing
+    # face mesh instead of the no-face copy. Both are a 400 unable-to-assess.
+    assert response.json()["detail"] in (
+        _COPY_NO_FACE,
+        "mediapipe is not installed; degraded mode",
+    )
 
 
 def test_verdict_rule_fake_side() -> None:
